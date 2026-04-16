@@ -1,0 +1,10 @@
+{
+  "projectId": "order-trecker",
+  "appId": "1:306014207220:web:8816efbdb38c57de06f2a1",
+  "apiKey": "AIzaSyANL_TMf4EuTqg5Et_OBbAliCj2iq9gQfI",
+  "authDomain": "order-trecker.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "order-trecker.firebasestorage.app",
+  "messagingSenderId": "306014207220",
+  "measurementId": "G-MF01BZM5ME"
+}

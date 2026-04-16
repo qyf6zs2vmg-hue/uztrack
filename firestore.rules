@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - role: string (required, enum: manager, warehouse, driver)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: orders
+    // Fields:
+    //   - clientName: string (required)
+    //   - phone: string (optional)
+    //   - description: string (required)
+    //   - destinationRegion: string (required)
+    //   - status: string (required, enum)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (optional)
+    //   - driverPhone: string (optional)
+    //   - driverPhoto: string (optional, URL)
+    //   - etaHours: number (optional)
+    //   - expectedDeliveryAt: timestamp (required)
+    //   - deliveredAt: timestamp (optional)
+    //   - confirmed: boolean (optional)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isManager() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager';
+    }
+
+    function isStaff() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['manager', 'warehouse', 'driver'];
+    }
+
+    function isAdmin() {
+       return isAuthenticated() && (
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager' ||
+         (request.auth.token.email == "salmondavronov2110@gmail.com" && request.auth.token.email_verified == true)
+       );
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isRole(role) {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.role in ['manager', 'warehouse', 'driver'] &&
+             isValidEmail(data.email);
+    }
+
+    function isValidOrder(data) {
+      return data.clientName is string && data.clientName.size() > 0 && data.clientName.size() < 100 &&
+             data.description is string && data.description.size() < 1000 &&
+             data.destinationRegion is string &&
+             data.status in [
+               'SENT_TO_WAREHOUSE', 'PREPARING', 'READY', 
+               'WAITING_DRIVER', 'TAKEN', 'IN_TRANSIT', 'DELIVERED'
+             ];
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isManager();
+      allow create: if isAuthenticated() && request.auth.uid == userId && isValidUser(request.resource.data) && (request.resource.data.role != 'manager' || isAdmin());
+      allow update: if (isOwner(userId) || isManager()) && isValidUser(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if true;
+      allow list: if isStaff();
+      
+      allow create: if isManager(); // Only manager can create
+      
+      allow update: if 
+        // Manager can do everything
+        isManager() ||
+        
+        // Warehouse can update only specific statuses and NO driver info
+        (isRole('warehouse') && 
+         request.resource.data.status in ['SENT_TO_WAREHOUSE', 'PREPARING', 'READY', 'WAITING_DRIVER'] &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['driverPhone', 'driverPhoto'])
+        ) ||
+        
+        // Driver can update delivery statuses and driver info
+        (isRole('driver') && 
+         request.resource.data.status in ['TAKEN', 'IN_TRANSIT'] &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'driverPhone', 'driverPhoto'])
+        ) ||
+        
+        // Public confirmation
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'status', 'updatedAt', 'deliveredAt']) &&
+         request.resource.data.confirmed == true &&
+         request.resource.data.status == 'DELIVERED');
+      
+      allow delete: if isManager();
+    }
+  }
+}

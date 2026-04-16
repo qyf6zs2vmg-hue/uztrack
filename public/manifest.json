@@ -1,0 +1,20 @@
+{
+  "short_name": "UzTrack",
+  "name": "UzTrack Order Tracking",
+  "icons": [
+    {
+      "src": "https://storage.googleapis.com/test-media-human-eval/attachment/a5a81ca4-28b9-4af7-9e7f-7128f1cc43fc.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://storage.googleapis.com/test-media-human-eval/attachment/a5a81ca4-28b9-4af7-9e7f-7128f1cc43fc.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#F8FAFC",
+  "display": "standalone",
+  "theme_color": "#0F172A"
+}
