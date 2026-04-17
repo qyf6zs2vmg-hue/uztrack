@@ -12,7 +12,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import CreateOrder from './pages/CreateOrder';
 import OrderDetails from './pages/OrderDetails';
-import PublicOrder from './pages/PublicOrder';
+import OrderPage from './pages/OrderPage';
 import { Logo, PoweredBy } from './components/Branding';
 
 interface AuthContextType {
@@ -195,7 +195,7 @@ export default function App() {
           } />
 
           {/* Public Order Tracking */}
-          <Route path="/order/:id" element={<PublicOrder />} />
+          <Route path="/order/:id" element={<OrderPage />} />
 
           {/* Redirects */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

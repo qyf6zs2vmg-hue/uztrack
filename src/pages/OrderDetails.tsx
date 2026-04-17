@@ -7,7 +7,8 @@ import { Order, OrderStatus } from '../lib/types';
 import { ORDER_STATUSES, STATUS_LABELS, STATUS_COLORS } from '../lib/constants';
 import { useAuth } from '../App';
 import { ArrowLeft, Copy, ExternalLink, Camera, Phone, MapPin, Clock, CheckCircle2, LayoutGrid, Trash2, AlertTriangle } from 'lucide-react';
-import { format, differenceInSeconds, isAfter } from 'date-fns';
+import { format, differenceInSeconds, isAfter, addHours } from 'date-fns';
+import { uz } from 'date-fns/locale';
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 
@@ -57,11 +58,21 @@ export default function OrderDetails() {
       return;
     }
 
+    const updateData: any = {
+      status: newStatus,
+      updatedAt: serverTimestamp(),
+    };
+
+    if (newStatus === 'IN_TRANSIT' && !order.deliveryStartTime) {
+      updateData.deliveryStartTime = serverTimestamp();
+    }
+
+    if (newStatus === 'DELIVERED') {
+      updateData.deliveredAt = serverTimestamp();
+    }
+
     try {
-      await updateDoc(doc(db, 'orders', id), {
-        status: newStatus,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDoc(doc(db, 'orders', id), updateData);
     } catch (err) {
       console.error(err);
     }
@@ -73,7 +84,7 @@ export default function OrderDetails() {
       alert('Faqat menejer buyurtmani oʻchira oladi');
       return;
     }
-    if (order.status !== 'DELIVERED' || !order.confirmed) {
+    if (order.status !== 'DELIVERED' || !order.clientConfirmed) {
       alert('Buyurtma yetkazib berilmagan yoki mijoz tomonidan tasdiqlanmagan. Oʻchirish mumkin emas.');
       return;
     }
@@ -141,17 +152,37 @@ export default function OrderDetails() {
     alert('Nusxalandi');
   };
 
-  const getCountdown = () => {
-    if (!order?.expectedDeliveryAt) return '--:--:--';
-    if (order.status === 'DELIVERED') return 'YAKUNLANDI';
-    if (order.status !== 'IN_TRANSIT') return 'WAITING...';
+  const getDeliveryInfo = () => {
+    if (!order) return { label: 'WAITING...', value: '--:--:--' };
     
-    const diff = differenceInSeconds(order.expectedDeliveryAt.toDate(), currentTime);
-    if (diff <= 0) return 'LATE';
-    const hours = Math.floor(diff / 3600);
-    const mins = Math.floor((diff % 3600) / 60);
-    const secs = diff % 60;
-    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    if (order.status === 'DELIVERED') {
+      return { label: 'STATUS', value: 'YAKUNLANDI' };
+    }
+
+    if (order.status === 'IN_TRANSIT') {
+      if (!order.deliveryStartTime) return { label: 'TIMER', value: '00:00:00' };
+      
+      const start = order.deliveryStartTime.toDate();
+      const durationSeconds = (order.deliveryDuration || 5) * 3600;
+      const elapsedSeconds = differenceInSeconds(currentTime, start);
+      const remainingSeconds = durationSeconds - elapsedSeconds;
+      
+      if (remainingSeconds <= 0) return { label: 'STATUS', value: 'MANZILGA YETDI' };
+      
+      const h = Math.floor(remainingSeconds / 3600);
+      const m = Math.floor((remainingSeconds % 3600) / 60);
+      const s = remainingSeconds % 60;
+      return { label: 'QOLGAN VAQT', value: `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}` };
+    }
+
+    // Before IN_TRANSIT: Fixed departure 20:00 + duration
+    const baseTime = new Date();
+    baseTime.setHours(20, 0, 0, 0);
+    const arrival = addHours(baseTime, order.deliveryDuration || 5);
+    return { 
+      label: 'TAXMINIY YETIB KELISH', 
+      value: format(arrival, "do MMMM, HH:mm", { locale: uz }) 
+    };
   };
 
   const getDeliveryStatus = () => {
@@ -165,6 +196,7 @@ export default function OrderDetails() {
   if (loading) return <div className="py-20 flex justify-center"><div className="w-10 h-10 border-4 border-slate-900 border-t-transparent rounded-full animate-spin"></div></div>;
   if (!order) return <div className="geo-card text-center py-10 font-bold uppercase tracking-widest text-slate-400">Ma'lumot topilmadi</div>;
 
+  const info = getDeliveryInfo();
   const colors = STATUS_COLORS[order.status] || { bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' };
   const deliveryStatus = getDeliveryStatus();
 
@@ -199,7 +231,7 @@ export default function OrderDetails() {
           <a href={`/order/${order.id}`} target="_blank" className="geo-card !p-3 !px-5 !bg-slate-900 border-black !text-white flex items-center gap-2 hover:bg-black transition-colors text-[10px] font-black uppercase tracking-widest">
             <ExternalLink size={16} /> TRACKING LINK
           </a>
-          {profile?.role === 'manager' && (
+          {profile?.role === 'manager' && order.clientConfirmed && (
             <button 
               onClick={handleDelete} 
               disabled={deleting}
@@ -226,8 +258,8 @@ export default function OrderDetails() {
                 </div>
               </div>
               <div className="bg-slate-50 p-6 rounded-2xl border-2 border-slate-100 min-w-[240px]">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2 text-center">Countdown / ETA Status</p>
-                <p className="text-4xl font-black text-blue-600 font-mono tracking-tighter tabular-nums text-center">{getCountdown()}</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2 text-center">{info.label}</p>
+                <p className="text-4xl font-black text-blue-600 font-mono tracking-tighter tabular-nums text-center">{info.value}</p>
               </div>
             </div>
 
@@ -253,10 +285,6 @@ export default function OrderDetails() {
                          <span className="text-[10px] font-bold text-slate-900">YARATILGAN:</span>
                          <span className="font-mono text-xs font-bold">{format(order.createdAt?.toDate() || new Date(), 'dd.MM.yyyy HH:mm')}</span>
                       </div>
-                      <div className="flex justify-between items-end border-b border-slate-200 pb-2">
-                         <span className="text-[10px] font-bold text-blue-600">TAXMINIY (EXPECTED):</span>
-                         <span className="font-mono text-xs font-bold text-blue-700">{order.expectedDeliveryAt ? format(order.expectedDeliveryAt.toDate(), 'dd.MM.yyyy HH:mm') : '--'}</span>
-                      </div>
                       <div className="flex justify-between items-end">
                          <span className="text-[10px] font-bold text-emerald-600">YETKAZILGAN (ACTUAL):</span>
                          <span className="font-mono text-xs font-bold text-emerald-700">{order.deliveredAt ? format(order.deliveredAt.toDate(), 'dd.MM.yyyy HH:mm') : 'WAITING...'}</span>
@@ -269,7 +297,7 @@ export default function OrderDetails() {
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-4">Yuk tafsilotlari (Cargo Info)</label>
                   <p className="text-base font-bold text-slate-700 leading-relaxed italic">"{order.description}"</p>
                   
-                  {order.confirmed && (
+                  {order.clientConfirmed && (
                     <div className="mt-auto pt-6 flex items-center gap-3 text-emerald-600 font-black text-[10px] uppercase tracking-widest">
                        <CheckCircle2 size={16} /> Mijoz tomonidan tasdiqlandi
                     </div>

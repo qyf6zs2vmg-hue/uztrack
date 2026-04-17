@@ -35,9 +35,9 @@ export default function CreateOrder() {
     try {
       console.log('Buyurtma yaratish boshlandi...');
       const selectedRegion = REGIONS.find(r => r.name === region)!;
-      const etaHours = calculateETA(selectedRegion.distance);
+      const duration = selectedRegion.duration;
       const now = new Date();
-      const etaArrival = addHours(now, etaHours);
+      const etaArrival = addHours(now, duration);
 
       const orderData = {
         clientName,
@@ -47,7 +47,7 @@ export default function CreateOrder() {
         status: 'SENT_TO_WAREHOUSE',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        etaHours,
+        deliveryDuration: duration,
         expectedDeliveryAt: Timestamp.fromDate(etaArrival),
         confirmed: false
       };
@@ -143,7 +143,7 @@ export default function CreateOrder() {
             </div>
             <div>
               <p className="text-xs font-bold text-blue-900 mb-1 uppercase tracking-wider">Avtomatlashtirilgan logistika hisobi</p>
-              <p className="text-xs text-blue-700 leading-relaxed font-medium">Tizim o'rtacha 70 km/soat tezlik asosida taxminiy yetkazib berish vaqtini hisoblaydi. Kuzatuv havolasi doimiy va ochiq bo'ladi.</p>
+              <p className="text-xs text-blue-700 leading-relaxed font-medium">Tizim hududiy masofalar va 20:00 dagi jo'natish vaqtiga asoslanib taxminiy yetkazib berish vaqtini hisoblaydi.</p>
             </div>
           </div>
 

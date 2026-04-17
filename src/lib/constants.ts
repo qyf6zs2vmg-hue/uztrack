@@ -1,20 +1,37 @@
 import { Region } from './types';
 
 export const REGIONS: Region[] = [
-  { name: 'Toshkent', distance: 20 },
-  { name: 'Samarqand', distance: 300 },
-  { name: 'Buxoro', distance: 570 },
-  { name: 'Xiva', distance: 1000 },
-  { name: 'Nukus', distance: 1100 },
-  { name: 'Andijon', distance: 350 },
-  { name: 'Namangan', distance: 280 },
-  { name: 'Fargʻona', distance: 320 },
-  { name: 'Navoiy', distance: 450 },
-  { name: 'Termiz', distance: 660 },
-  { name: 'Qarshi', distance: 520 },
-  { name: 'Guliston', distance: 120 },
-  { name: 'Jizzax', distance: 200 },
+  { name: 'Toshkent', distance: 20, duration: 2 },
+  { name: 'Samarqand', distance: 300, duration: 6 },
+  { name: 'Buxoro', distance: 570, duration: 10 },
+  { name: 'Xiva', distance: 1000, duration: 17 },
+  { name: 'Nukus', distance: 1100, duration: 19 },
+  { name: 'Andijon', distance: 350, duration: 8 },
+  { name: 'Namangan', distance: 280, duration: 8 },
+  { name: 'Fargʻona', distance: 320, duration: 7 },
+  { name: 'Navoiy', distance: 450, duration: 8 },
+  { name: 'Termiz', distance: 660, duration: 12 },
+  { name: 'Qarshi', distance: 520, duration: 9 },
+  { name: 'Guliston', distance: 120, duration: 3 },
+  { name: 'Jizzax', distance: 200, duration: 4 },
 ];
+
+export const DELIVERY_DURATIONS: Record<string, number> = {
+  'Samarqand': 6,
+  'Qarshi': 9,
+  'Buxoro': 10,
+  'Navoiy': 8,
+  'Andijon': 8,
+  'Fargʻona': 7,
+  'Namangan': 8,
+  'Urgench': 18, // Also Nukus/Xiva area
+  'Xiva': 17,
+  'Nukus': 19,
+  'Termiz': 12,
+  'Guliston': 3,
+  'Jizzax': 4,
+  'Toshkent': 2
+};
 
 export const ORDER_STATUSES = [
   'SENT_TO_WAREHOUSE',

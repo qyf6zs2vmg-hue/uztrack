@@ -28,14 +28,18 @@ export interface Order {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   expectedDeliveryAt: Timestamp;
+  deliveryStartTime?: Timestamp;
+  deliveryDuration: number;
   deliveredAt?: Timestamp;
   driverPhone?: string;
   driverPhoto?: string;
   etaHours?: number;
   confirmed?: boolean;
+  clientConfirmed?: boolean;
 }
 
 export interface Region {
   name: string;
   distance: number; // in km from Tashkent
+  duration: number; // in hours
 }
