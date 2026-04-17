@@ -84,9 +84,6 @@ export default function OrderPage() {
     };
   };
 
-  const deliveryInfo = getDeliveryInfo();
-  const statusColor = STATUS_COLORS[order.status] || { bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' };
-
   if (loading) return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <div className="flex flex-col items-center gap-4">
@@ -103,6 +100,9 @@ export default function OrderPage() {
       <p className="text-slate-500 mt-2">Kuzatuv raqami noto'g'ri yoki tizimdan o'chirilgan.</p>
     </div>
   );
+
+  const deliveryInfo = getDeliveryInfo();
+  const statusColor = STATUS_COLORS[order.status] || { bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' };
 
   if (order.clientConfirmed) return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex items-center justify-center p-6">
